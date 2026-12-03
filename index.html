@@ -1,0 +1,1093 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MX Library</title>
+
+<script src="https://cdn.jsdelivr.net/npm/epubjs/dist/epub.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+:root{
+  --bg:#f3f0e7;--paper:#fffdf8;--green:#245b45;--green2:#34785b;
+  --dark:#183b2d;--text:#26352d;--muted:#78847b;--line:#e3e6dc;
+  --gold:#d6a84b;--reader-bg:#fdfcf8;--reader-text:#26352d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+body{overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{min-height:76px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;gap:15px;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.logo{font-size:25px;font-weight:900;color:var(--green);letter-spacing:-1px;white-space:nowrap}
+.logo span{color:var(--gold)}
+nav{display:flex;gap:25px;align-items:center}
+nav a{color:var(--text);text-decoration:none;font-weight:700;font-size:14px}
+nav a:hover{color:var(--green2)}
+.header-button,.primary-button{border:0;background:var(--green);color:white;padding:12px 18px;border-radius:9px;font-weight:700}
+.header-button:hover,.primary-button:hover{background:var(--green2)}
+.hero{padding:65px 7% 58px;background:linear-gradient(120deg,#e4eadb,#f7f0df);text-align:center}
+.hero-tag{display:inline-block;background:#fff;padding:8px 14px;border-radius:30px;color:var(--green);font-size:12px;font-weight:800;letter-spacing:1px}
+.hero h1{font-size:clamp(35px,5vw,58px);color:var(--dark);margin:20px 0 12px;letter-spacing:-2px}
+.hero p{color:#66746a;margin:0 0 28px;font-size:16px}
+.search-wrap{max-width:720px;margin:auto;background:white;padding:7px;border-radius:13px;display:flex;box-shadow:0 10px 30px rgba(25,55,39,.09);gap:6px}
+.search-wrap input{flex:1;min-width:0;border:0;outline:0;padding:13px;font-size:15px}
+.search-wrap button{border:0;background:var(--green);color:white;padding:0 23px;border-radius:9px;font-weight:700}
+main{max-width:1500px;margin:auto;padding:35px 5% 70px}
+.section{margin-bottom:55px;scroll-margin-top:95px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+.section-heading h2{font-size:25px;color:var(--dark);margin:0}
+.section-heading p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.secondary-button{border:1px solid #cbd8cd;background:white;color:var(--green);padding:10px 15px;border-radius:9px;font-weight:700}
+.delete-all-button{border:0;background:#f6e9e6;color:#a33d32;padding:11px 15px;border-radius:9px;font-size:13px;font-weight:800}
+.book-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:23px}
+.book-card{background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden;min-width:0;box-shadow:0 3px 13px rgba(25,55,39,.04);transition:.2s}
+.book-card:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(25,55,39,.09)}
+.cover-area{height:225px;background:#eeeee7;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cover-area img{width:100%;height:100%;object-fit:contain;background:#f0eee6;display:none}
+.book-info{padding:13px}
+.book-title{font-size:14px;font-weight:800;line-height:1.4;margin:0 0 6px;color:#263b30}
+.book-author{font-size:12px;color:var(--muted);margin:0 0 12px;min-height:16px}
+.book-actions{display:flex;gap:7px;flex-wrap:wrap}
+.book-actions button{border:0;border-radius:7px;padding:9px 10px;font-size:11px;font-weight:800}
+.read-button{background:var(--green);color:white;flex:1}
+.delete-button{background:#f6e9e6;color:#a33d32}
+.download-button{background:#e8efe5;color:var(--green)}
+.add-button{background:#e8efe5;color:var(--green);width:100%}
+.empty-state{padding:35px 15px;text-align:center;background:var(--paper);border:1px dashed #cbd5c8;border-radius:12px;color:var(--muted)}
+.status{font-size:13px;color:var(--muted);margin:12px 0}
+#loadMoreButton{display:none!important}
+footer{text-align:center;padding:30px;background:#193c2e;color:#dce7dd;font-size:13px}
+
+/* FULL-SCREEN READER */
+#reader{display:none;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100svh;z-index:2147483000;background:var(--reader-bg);color:var(--reader-text);flex-direction:column;overflow:hidden;margin:0;padding:0}
+#reader.open{display:flex}
+.reader-box{width:100%;height:100%;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--reader-bg)}
+.reader-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:#193c2e;color:white}
+.reader-title{font-weight:800;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:30%}
+.reader-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.reader-tools button,.reader-tools select{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:white;border-radius:7px;padding:8px 10px;font-size:12px;font-weight:700}
+.reader-tools select option{color:#222;background:white}
+#readerContent{flex:1 1 auto;min-height:0;width:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:25px 7%;background:var(--reader-bg);color:var(--reader-text);font-family:Georgia,serif;font-size:19px;line-height:1.85}
+#readerContent.text-page p{max-width:850px;margin:0 auto 20px}
+#readerContent canvas{display:block;margin:0 auto 18px;max-width:100%;height:auto!important}
+#epubViewer{width:100%;height:100%;min-height:0;background:white}
+.reader-bottom{flex:0 0 auto;min-height:60px;padding:10px 15px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#193c2e;color:white;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.reader-bottom button{border:0;background:#f3f4ed;color:#193c2e;border-radius:8px;padding:10px 17px;font-weight:800}
+.reader-bottom button:disabled{opacity:.4;cursor:not-allowed}
+#pageInfo{font-size:12px;color:#e1eadf;min-width:90px;text-align:center}
+.reader-loading{padding:40px;text-align:center;font-family:Arial,sans-serif;color:var(--muted)}
+body.reader-active{overflow:hidden!important}
+
+@media(max-width:1100px){.book-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){
+  header{min-height:64px;padding:0 4%}.logo{font-size:22px}nav{gap:12px}nav a{font-size:12px}nav a:nth-child(3){display:none}
+  .header-button{padding:9px 11px;font-size:12px}
+  .hero{padding:48px 5%}.hero h1{letter-spacing:-1px}main{padding:27px 4% 50px}
+  .book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.cover-area{height:190px}
+  .section-heading h2{font-size:21px}
+  .reader-top{align-items:flex-start;flex-direction:column;padding:9px 10px;padding-top:calc(9px + env(safe-area-inset-top))}
+  .reader-title{max-width:100%;width:100%;font-size:13px}
+  .reader-tools{width:100%;justify-content:flex-start;gap:5px}
+  .reader-tools button,.reader-tools select{padding:8px;font-size:11px}
+  #readerContent{padding:20px 17px;font-size:18px;line-height:1.75}
+  .reader-bottom{gap:7px;padding-left:8px;padding-right:8px}
+  .reader-bottom button{padding:10px 12px;font-size:12px}
+}
+@media(max-width:380px){
+  .cover-area{height:165px}.book-info{padding:10px}
+  .reader-tools button,.reader-tools select{font-size:10px;padding:7px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .reader-top{padding-top:env(safe-area-inset-top);padding-bottom:5px}
+  .reader-tools button,.reader-tools select{padding:5px 8px}
+  .reader-bottom{min-height:43px;padding-top:5px;padding-bottom:5px}
+  .reader-bottom button{padding:7px 11px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">MX <span>Library</span></div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#mybooks">My Books</a>
+    <a href="#discover">Discover</a>
+  </nav>
+  <button class="header-button" id="uploadHeader">＋ Add Books</button>
+</header>
+
+<section class="hero" id="home">
+  <div class="hero-tag">YOUR WORLD OF BOOKS</div>
+  <h1>Read more. Discover everything.</h1>
+  <p>Find stories, discover famous books, and build your own library.</p>
+  <div class="search-wrap">
+    <input id="searchInput" type="search" placeholder="Search books or authors (try author:Mark Twain)...">
+    <button id="searchButton">Search</button>
+  </div>
+</section>
+
+<main>
+  <section class="section" id="mybooks">
+    <div class="section-heading">
+      <div>
+        <h2>My Bookshelf</h2>
+        <p>Your saved books, all in one place.</p>
+      </div>
+      <div class="heading-actions">
+        <button class="secondary-button" id="uploadButton">＋ Add Books</button>
+        <button class="delete-all-button" id="deleteAllButton">Delete All Books</button>
+      </div>
+    </div>
+    <div id="myBooksStatus" class="status"></div>
+    <div id="myBooksGrid" class="book-grid"></div>
+    <div id="emptyBooks" class="empty-state" style="display:none">
+      <strong>Your bookshelf is empty.</strong>
+      <p>Add PDF, EPUB, or TXT books from your computer.</p>
+    </div>
+  </section>
+
+  <section class="section" id="discover">
+    <div class="section-heading">
+      <div>
+        <h2>Discover Books</h2>
+        <p>Only 10 books are shown here. Search for any other title or author to find more.</p>
+      </div>
+    </div>
+    <div id="discoverStatus" class="status"></div>
+    <div id="discoverGrid" class="book-grid"></div>
+  </section>
+</main>
+
+<footer>MX Library · Discover stories. Build your bookshelf. Read your world.</footer>
+
+<input type="file" id="fileInput" accept=".pdf,.epub,.txt" multiple hidden>
+
+<div id="reader" aria-hidden="true">
+  <div class="reader-box">
+    <div class="reader-top">
+      <div class="reader-title" id="readerTitle">MX Library Reader</div>
+      <div class="reader-tools">
+        <button id="fontDown">A−</button>
+        <button id="fontUp">A+</button>
+        <select id="readerTheme" aria-label="Reader theme">
+          <option value="light">Light</option>
+          <option value="cream">Cream</option>
+          <option value="dark">Dark</option>
+        </select>
+        <button id="downloadReaderButton">⬇ Download Book</button>
+        <button id="fullscreenButton">⛶ Full Screen</button>
+        <button id="closeReader">✕ Close</button>
+      </div>
+    </div>
+    <div id="readerContent"><div class="reader-loading">Opening your book...</div></div>
+    <div id="epubViewer" style="display:none"></div>
+    <div class="reader-bottom">
+      <button id="previousButton">← Previous</button>
+      <span id="pageInfo">Page 1</span>
+      <button id="nextButton">Next →</button>
+      <button id="speakButton">🔊 Read Aloud</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const DB_NAME="MXLibraryBooks";
+const STORE="books";
+const API="https://openlibrary.org/search.json";
+const GOOGLE_BOOKS_API="https://www.googleapis.com/books/v1/volumes";
+
+let database=null;
+let searchPage=1;
+let searchTerm="subject:fiction";
+let searchBusy=false;
+let nextPageAvailable=false;
+let searchController=null;
+let searchRequestId=0;
+let savedBooks=[];
+let pendingBook=null;
+let currentBook=null;
+let currentTextPages=[];
+let currentPage=0;
+let currentPdf=null;
+let currentPdfPage=1;
+let currentEpub=null;
+let currentRendition=null;
+let readerFontSize=19;
+let currentReaderType="";
+let speechUtterance=null;
+
+const reader=document.getElementById("reader");
+const readerContent=document.getElementById("readerContent");
+const epubViewer=document.getElementById("epubViewer");
+const fileInput=document.getElementById("fileInput");
+
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc=
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+/* DATABASE */
+function openDatabase(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(DB_NAME,1);
+    request.onupgradeneeded=event=>{
+      const db=event.target.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        db.createObjectStore(STORE,{keyPath:"id"});
+      }
+    };
+    request.onsuccess=()=>{database=request.result;resolve(database)};
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+function databaseAction(mode,action,value){
+  return new Promise((resolve,reject)=>{
+    if(!database){reject(new Error("Database is not ready."));return}
+    const transaction=database.transaction(STORE,mode);
+    const store=transaction.objectStore(STORE);
+    let request;
+    if(action==="all")request=store.getAll();
+    if(action==="put")request=store.put(value);
+    if(action==="delete")request=store.delete(value);
+    if(action==="clear")request=store.clear();
+    if(!request){reject(new Error("Unknown database action."));return}
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+function makeId(){
+  return "book-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+}
+function getExtension(name){
+  return String(name).split(".").pop().toLowerCase();
+}
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  })[char]);
+}
+function setStatus(message){
+  document.getElementById("discoverStatus").textContent=message;
+}
+
+/* BOOK COVER LOOKUP */
+function openLibraryCover(book){
+  return book.coverId?
+    "https://covers.openlibrary.org/b/id/"+encodeURIComponent(book.coverId)+"-L.jpg":"";
+}
+
+async function findRealBookCover(book){
+  if(book.coverBlob)return URL.createObjectURL(book.coverBlob);
+  if(book.coverUrl)return book.coverUrl;
+  const olCover=openLibraryCover(book);
+  if(olCover)return olCover;
+  const title=book.title||"";
+  if(!title)return "";
+  try{
+    const response=await fetch(GOOGLE_BOOKS_API+"?q="+encodeURIComponent(title+" "+(book.author||""))+"&maxResults=1");
+    if(response.ok){
+      const data=await response.json();
+      const item=data.items&&data.items[0];
+      const image=item&&item.volumeInfo&&item.volumeInfo.imageLinks&&
+        (item.volumeInfo.imageLinks.thumbnail||item.volumeInfo.imageLinks.smallThumbnail);
+      if(image)return image.replace("http://","https://");
+    }
+  }catch(error){console.warn("Google Books cover lookup failed:",error)}
+  try{
+    const response=await fetch(API+"?title="+encodeURIComponent(title)+"&limit=1");
+    if(response.ok){
+      const data=await response.json();
+      const result=data.docs&&data.docs[0];
+      if(result&&result.cover_i){
+        return "https://covers.openlibrary.org/b/id/"+result.cover_i+"-L.jpg";
+      }
+    }
+  }catch(error){console.warn("Open Library cover lookup failed:",error)}
+  return "";
+}
+
+function makeCover(book){
+  const area=document.createElement("div");
+  area.className="cover-area";
+  const image=document.createElement("img");
+  image.alt=book.title||"Book cover";
+  area.appendChild(image);
+  findRealBookCover(book).then(url=>{
+    if(!url)return;
+    image.onload=()=>image.style.display="block";
+    image.onerror=()=>image.style.display="none";
+    image.src=url;
+  }).catch(()=>{});
+  return area;
+}
+
+/* COVER EXTRACTION */
+async function extractPDFCover(file){
+  try{
+    if(!window.pdfjsLib)return null;
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    const page=await pdf.getPage(1);
+    const viewport=page.getViewport({scale:.55});
+    const canvas=document.createElement("canvas");
+    const context=canvas.getContext("2d");
+    canvas.width=viewport.width;
+    canvas.height=viewport.height;
+    await page.render({canvasContext:context,viewport}).promise;
+    return await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
+  }catch(error){console.warn("PDF cover extraction failed:",error);return null}
+}
+
+async function extractEPUBCover(file){
+  try{
+    if(!window.ePub)return null;
+    const book=ePub(await file.arrayBuffer());
+    await book.ready;
+    const coverURL=await book.coverUrl();
+    if(!coverURL)return null;
+    const response=await fetch(coverURL);
+    return response.ok?await response.blob():null;
+  }catch(error){console.warn("EPUB cover extraction failed:",error);return null}
+}
+
+/* UPLOAD */
+async function addBookFile(file,metadata={}){
+  const extension=getExtension(file.name);
+  if(!["pdf","epub","txt"].includes(extension)){
+    alert("Please select a PDF, EPUB, or TXT book.");return;
+  }
+  const book={
+    id:makeId(),
+    title:metadata.title||file.name.replace(/\.[^/.]+$/,""),
+    author:metadata.author||"Unknown Author",
+    file,
+    fileName:file.name,
+    type:extension,
+    addedAt:Date.now(),
+    coverBlob:null,
+    coverUrl:metadata.coverUrl||"",
+    coverId:metadata.coverId||null
+  };
+  if(extension==="pdf")book.coverBlob=await extractPDFCover(file);
+  if(extension==="epub")book.coverBlob=await extractEPUBCover(file);
+  await databaseAction("readwrite","put",book);
+  await loadSavedBooks();
+}
+
+async function handleFiles(files){
+  if(!files||!files.length)return;
+  let added=0;
+  for(const file of files){
+    try{await addBookFile(file,pendingBook||{});added++}
+    catch(error){console.error(error);alert("Could not add "+file.name+". Please try again.")}
+  }
+  pendingBook=null;
+  fileInput.value="";
+  if(added)alert(added+" book(s) added to your MX Library!");
+}
+fileInput.addEventListener("change",()=>handleFiles(fileInput.files));
+
+function chooseFiles(){
+  pendingBook=null;
+  fileInput.click();
+}
+document.getElementById("uploadButton").addEventListener("click",chooseFiles);
+document.getElementById("uploadHeader").addEventListener("click",chooseFiles);
+
+/* DOWNLOAD BOOK */
+function downloadBook(book){
+  if(!book||!book.file){
+    alert("The original book file is not available. Please add it again.");
+    return;
+  }
+  const url=URL.createObjectURL(book.file);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=book.fileName||((book.title||"book")+"."+(book.type||"pdf"));
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+document.getElementById("downloadReaderButton").addEventListener("click",()=>{
+  downloadBook(currentBook);
+});
+
+/* BOOK CARDS */
+function createSavedCard(book){
+  const card=document.createElement("article");
+  card.className="book-card";
+  card.appendChild(makeCover(book));
+  const info=document.createElement("div");
+  info.className="book-info";
+  const title=document.createElement("p");
+  title.className="book-title";
+  title.textContent=book.title||"Untitled Book";
+  const author=document.createElement("p");
+  author.className="book-author";
+  author.textContent=book.author||"Unknown Author";
+  const actions=document.createElement("div");
+  actions.className="book-actions";
+  const read=document.createElement("button");
+  read.className="read-button";
+  read.textContent="Read Book";
+  read.addEventListener("click",()=>openBook(book));
+  const download=document.createElement("button");
+  download.className="download-button";
+  download.textContent="⬇ Download";
+  download.addEventListener("click",()=>downloadBook(book));
+  const remove=document.createElement("button");
+  remove.className="delete-button";
+  remove.textContent="Delete";
+  remove.addEventListener("click",()=>deleteBook(book.id));
+  actions.append(read,download,remove);
+  info.append(title,author,actions);
+  card.appendChild(info);
+  return card;
+}
+
+function createDiscoverCard(book){
+  const card=document.createElement("article");
+  card.className="book-card";
+  card.appendChild(makeCover(book));
+  const info=document.createElement("div");
+  info.className="book-info";
+  const title=document.createElement("p");
+  title.className="book-title";
+  title.textContent=book.title||"Untitled Book";
+  const author=document.createElement("p");
+  author.className="book-author";
+  author.textContent=book.author||"Unknown Author";
+  const actions=document.createElement("div");
+  actions.className="book-actions";
+  const add=document.createElement("button");
+  add.className="add-button";
+  add.textContent="Add Book File";
+  add.addEventListener("click",()=>{
+    pendingBook={
+      title:book.title,author:book.author,
+      coverId:book.coverId,coverUrl:book.coverUrl
+    };
+    fileInput.click();
+  });
+  actions.appendChild(add);
+  info.append(title,author,actions);
+  card.appendChild(info);
+  return card;
+}
+
+/* SHOW A MAXIMUM OF 10 SAVED BOOKS ON THE HOME PAGE.
+   The other saved books remain stored and can be found using Search. */
+function renderSavedBooks(filter=""){
+  const grid=document.getElementById("myBooksGrid");
+  const empty=document.getElementById("emptyBooks");
+  const status=document.getElementById("myBooksStatus");
+  grid.innerHTML="";
+
+  const term=String(filter||"").trim().replace(/^author\s*:/i,"").toLowerCase();
+  const matches=savedBooks.filter(book=>{
+    if(!term)return true;
+    return String(book.title||"").toLowerCase().includes(term)||
+      String(book.author||"").toLowerCase().includes(term);
+  });
+
+  const shown=matches.slice(0,10);
+  if(!shown.length){
+    empty.style.display=savedBooks.length?"none":"block";
+    status.textContent=savedBooks.length
+      ?"No saved books match this search. Catalog results are shown below."
+      :"";
+    return;
+  }
+
+  empty.style.display="none";
+  shown.forEach(book=>grid.appendChild(createSavedCard(book)));
+
+  if(term){
+    status.textContent="Showing "+shown.length+" matching saved book(s)"+
+      (matches.length>10?" (10 maximum)":"")+".";
+  }else{
+    status.textContent="Showing the 10 newest saved books"+
+      (savedBooks.length>10?" out of "+savedBooks.length+" saved books.":".")+
+      " Search above to find another saved book or discover a new one.";
+  }
+}
+
+async function loadSavedBooks(filter=""){
+  savedBooks=await databaseAction("readonly","all");
+  savedBooks.sort((a,b)=>(b.addedAt||0)-(a.addedAt||0));
+  renderSavedBooks(filter);
+}
+
+/* DELETE */
+async function deleteBook(id){
+  if(!confirm("Delete this book from your MX Library?"))return;
+  try{
+    await databaseAction("readwrite","delete",id);
+    await loadSavedBooks();
+  }catch(error){console.error(error);alert("Could not delete this book.")}
+}
+
+document.getElementById("deleteAllButton").addEventListener("click",async()=>{
+  if(!database){alert("MX Library database is not ready.");return}
+  if(!savedBooks.length){alert("Your bookshelf is already empty.");return}
+  if(!confirm("DELETE ALL BOOKS?\n\nThis will remove every saved book from your MX Library."))return;
+  if(!confirm("FINAL WARNING!\n\nEvery saved book will be permanently deleted from this browser. Are you absolutely sure?"))return;
+  try{
+    await databaseAction("readwrite","clear");
+    await loadSavedBooks();
+    alert("All books have been deleted. Your bookshelf is now empty.");
+  }catch(error){console.error(error);alert("Could not delete all books. Please try again.")}
+});
+
+/* DISCOVER */
+function normalizeOpenLibraryBook(item){
+  return {
+    title:item.title||"Untitled Book",
+    author:item.author_name?item.author_name.join(", "):"Unknown Author",
+    coverId:item.cover_i||null,
+    coverUrl:"",
+    key:item.key||"",
+    year:item.first_publish_year||""
+  };
+}
+
+async function searchBooks(){
+  // Cancel an older request so a slow response cannot replace newer search results.
+  if(searchController)searchController.abort();
+  searchController=new AbortController();
+  const controller=searchController;
+  const requestId=++searchRequestId;
+  searchBusy=true;
+  nextPageAvailable=false;
+
+  const grid=document.getElementById("discoverGrid");
+  grid.innerHTML="";
+  setStatus("Searching books...");
+
+  try{
+    const params=new URLSearchParams();
+    const typedTerm=searchTerm.trim();
+
+    // Support an explicit author search such as: author:Mark Twain
+    if(/^author\s*:/i.test(typedTerm)){
+      params.set("author",typedTerm.replace(/^author\s*:/i,"").trim());
+    }else{
+      params.set("q",typedTerm||"subject:fiction");
+    }
+
+    params.set("limit","10");
+    params.set("page","1");
+    params.set("fields","key,title,author_name,cover_i,first_publish_year");
+
+    const response=await fetch(API+"?"+params.toString(),{
+      method:"GET",
+      signal:controller.signal,
+      headers:{"Accept":"application/json"}
+    });
+    if(!response.ok)throw new Error("Open Library returned HTTP "+response.status);
+
+    const data=await response.json();
+    if(requestId!==searchRequestId)return;
+
+    const results=(data.docs||[]).slice(0,10).map(normalizeOpenLibraryBook);
+
+    if(results.length===0){
+      setStatus("No books found. Check the spelling or try another title or author.");
+      return;
+    }
+
+    const fragment=document.createDocumentFragment();
+    results.forEach(book=>fragment.appendChild(createDiscoverCard(book)));
+    grid.appendChild(fragment);
+
+    setStatus("Showing "+results.length+" books. Search again to find another author or title.");
+
+  }catch(error){
+    if(error.name==="AbortError")return;
+    console.error("Book search failed:",error);
+    if(requestId===searchRequestId){
+      setStatus("Search could not connect to Open Library. Check your internet connection and try again.");
+    }
+  }finally{
+    if(requestId===searchRequestId)searchBusy=false;
+  }
+}
+
+function runSearch(){
+  const entered=document.getElementById("searchInput").value.trim();
+  searchTerm=entered||"subject:fiction";
+  renderSavedBooks(entered);
+  searchBooks();
+}
+
+document.getElementById("searchButton").addEventListener("click",runSearch);
+document.getElementById("searchInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter"){
+    event.preventDefault();
+    runSearch();
+  }
+});
+
+/* READER OPEN */
+function showReader(){
+  reader.classList.add("open");
+  reader.setAttribute("aria-hidden","false");
+  document.body.classList.add("reader-active");
+}
+
+async function openBook(book){
+  if(!book||!book.file){
+    alert("This book file is missing. Please add the book file again.");return;
+  }
+  closeSpeech();
+  if(currentRendition){try{currentRendition.destroy()}catch(error){}}
+  if(currentEpub){try{currentEpub.destroy()}catch(error){}}
+
+  currentBook=book;
+  currentPage=0;
+  currentPdfPage=1;
+  currentPdf=null;
+  currentEpub=null;
+  currentRendition=null;
+  currentReaderType=book.type||getExtension(book.fileName||"");
+
+  document.getElementById("readerTitle").textContent=book.title||"MX Library Reader";
+  readerContent.style.display="block";
+  epubViewer.style.display="none";
+  readerContent.classList.remove("text-page");
+  readerContent.innerHTML='<div class="reader-loading">Opening your book...</div>';
+  showReader();
+
+  if(currentReaderType==="pdf")await openPDF(book);
+  else if(currentReaderType==="epub")await openEPUB(book);
+  else if(currentReaderType==="txt")await openTXT(book);
+  else readerContent.innerHTML='<div class="reader-loading">This file type is not supported.</div>';
+
+  updateReaderButtons();
+}
+
+/* PDF READER */
+async function openPDF(book){
+  try{
+    if(!window.pdfjsLib)throw new Error("PDF reader library unavailable");
+    currentPdf=await pdfjsLib.getDocument({data:await book.file.arrayBuffer()}).promise;
+    currentReaderType="pdf";
+    await renderPDFPage(1);
+  }catch(error){
+    console.error(error);
+    readerContent.innerHTML='<div class="reader-loading">Could not open this PDF. Please try adding it again.</div>';
+  }
+}
+
+async function renderPDFPage(pageNumber){
+  if(!currentPdf)return;
+
+  pageNumber=Math.max(1,Math.min(pageNumber,currentPdf.numPages));
+  currentPdfPage=pageNumber;
+  readerContent.innerHTML='<div class="reader-loading">Loading page...</div>';
+
+  try{
+    const page=await currentPdf.getPage(pageNumber);
+    const availableWidth=Math.max(300,readerContent.clientWidth-35);
+    const base=page.getViewport({scale:1});
+    const scale=Math.min(2.1,availableWidth/base.width);
+    const viewport=page.getViewport({scale});
+    const canvas=document.createElement("canvas");
+    const context=canvas.getContext("2d");
+    const ratio=Math.min(window.devicePixelRatio||1,2);
+
+    canvas.width=Math.floor(viewport.width*ratio);
+    canvas.height=Math.floor(viewport.height*ratio);
+    canvas.style.width=viewport.width+"px";
+    canvas.style.height=viewport.height+"px";
+
+    readerContent.innerHTML="";
+    readerContent.appendChild(canvas);
+
+    await page.render({
+      canvasContext:context,
+      viewport,
+      transform:ratio!==1?[ratio,0,0,ratio,0,0]:null
+    }).promise;
+
+    readerContent.scrollTop=0;
+    updateReaderButtons();
+
+  }catch(error){
+    console.error(error);
+    readerContent.innerHTML='<div class="reader-loading">Could not display this PDF page.</div>';
+  }
+}
+
+/* EPUB READER */
+async function openEPUB(book){
+  try{
+    if(!window.ePub)throw new Error("EPUB reader library unavailable");
+
+    currentEpub=ePub(await book.file.arrayBuffer());
+    currentReaderType="epub";
+    readerContent.style.display="none";
+    epubViewer.style.display="block";
+    epubViewer.innerHTML="";
+
+    currentRendition=currentEpub.renderTo(epubViewer,{
+      width:"100%",height:"100%",flow:"paginated",spread:"auto"
+    });
+
+    applyEPUBTheme();
+    await currentRendition.display();
+
+    currentRendition.on("relocated",location=>{
+      if(location&&location.start&&location.start.displayed){
+        const d=location.start.displayed;
+        document.getElementById("pageInfo").textContent="Page "+d.page+" / "+d.total;
+      }
+    });
+
+  }catch(error){
+    console.error(error);
+    readerContent.style.display="block";
+    epubViewer.style.display="none";
+    readerContent.innerHTML='<div class="reader-loading">Could not open this EPUB. Please try adding it again.</div>';
+  }
+}
+
+/* TXT READER */
+async function openTXT(book){
+  try{
+    const text=await book.file.text();
+    currentTextPages=[];
+    const words=text.split(/\s+/);
+    const perPage=650;
+
+    for(let i=0;i<words.length;i+=perPage){
+      currentTextPages.push(words.slice(i,i+perPage).join(" "));
+    }
+
+    if(!currentTextPages.length)currentTextPages=["This book is empty."];
+
+    currentReaderType="txt";
+    readerContent.style.display="block";
+    epubViewer.style.display="none";
+    readerContent.classList.add("text-page");
+    showTextPage(0);
+
+  }catch(error){
+    console.error(error);
+    readerContent.innerHTML='<div class="reader-loading">Could not open this text file.</div>';
+  }
+}
+
+function showTextPage(page){
+  currentPage=Math.max(0,Math.min(page,currentTextPages.length-1));
+  const text=currentTextPages[currentPage]||"";
+
+  readerContent.innerHTML=text.split(/\n+/).filter(line=>line.trim())
+    .map(line=>"<p>"+escapeHTML(line)+"</p>").join("")||"<p></p>";
+
+  readerContent.scrollTop=0;
+  updateReaderButtons();
+}
+
+/* NAVIGATION */
+async function previousPage(){
+  closeSpeech();
+
+  if(currentReaderType==="pdf"&&currentPdfPage>1)await renderPDFPage(currentPdfPage-1);
+  else if(currentReaderType==="txt"&&currentPage>0)showTextPage(currentPage-1);
+  else if(currentReaderType==="epub"&&currentRendition)await currentRendition.prev();
+
+  updateReaderButtons();
+}
+
+async function nextPage(){
+  closeSpeech();
+
+  if(currentReaderType==="pdf"&&currentPdf&&currentPdfPage<currentPdf.numPages)await renderPDFPage(currentPdfPage+1);
+  else if(currentReaderType==="txt"&&currentPage<currentTextPages.length-1)showTextPage(currentPage+1);
+  else if(currentReaderType==="epub"&&currentRendition)await currentRendition.next();
+
+  updateReaderButtons();
+}
+
+function updateReaderButtons(){
+  const previous=document.getElementById("previousButton");
+  const next=document.getElementById("nextButton");
+  const info=document.getElementById("pageInfo");
+
+  if(currentReaderType==="pdf"&&currentPdf){
+    previous.disabled=currentPdfPage<=1;
+    next.disabled=currentPdfPage>=currentPdf.numPages;
+    info.textContent="Page "+currentPdfPage+" / "+currentPdf.numPages;
+
+  }else if(currentReaderType==="txt"){
+    previous.disabled=currentPage<=0;
+    next.disabled=currentPage>=currentTextPages.length-1;
+    info.textContent="Page "+(currentPage+1)+" / "+currentTextPages.length;
+
+  }else if(currentReaderType==="epub"){
+    previous.disabled=false;
+    next.disabled=false;
+  }
+}
+
+document.getElementById("previousButton").addEventListener("click",previousPage);
+document.getElementById("nextButton").addEventListener("click",nextPage);
+
+/* FONT SIZE */
+document.getElementById("fontDown").addEventListener("click",()=>{
+  readerFontSize=Math.max(12,readerFontSize-1);
+  readerContent.style.fontSize=readerFontSize+"px";
+});
+
+document.getElementById("fontUp").addEventListener("click",()=>{
+  readerFontSize=Math.min(34,readerFontSize+1);
+  readerContent.style.fontSize=readerFontSize+"px";
+});
+
+/* LIGHT, CREAM AND DARK THEMES */
+function applyEPUBTheme(){
+  if(!currentRendition)return;
+
+  const theme=document.getElementById("readerTheme").value;
+  let bg="#fdfcf8",color="#26352d";
+
+  if(theme==="cream"){bg="#f2e8d2";color="#443b2d"}
+  if(theme==="dark"){bg="#1e2421";color="#e9eee9"}
+
+  currentRendition.themes.default({
+    body:{
+      "background":bg,
+      "color":color,
+      "font-family":"Georgia, serif",
+      "line-height":"1.7"
+    }
+  });
+}
+
+document.getElementById("readerTheme").addEventListener("change",event=>{
+  const theme=event.target.value;
+  let bg="#fdfcf8",color="#26352d";
+
+  if(theme==="cream"){bg="#f2e8d2";color="#443b2d"}
+  if(theme==="dark"){bg="#1e2421";color="#e9eee9"}
+
+  reader.style.setProperty("--reader-bg",bg);
+  reader.style.setProperty("--reader-text",color);
+  applyEPUBTheme();
+});
+
+/* READ ALOUD - PDF TEXT EXTRACTION, TXT AND EPUB */
+async function getCurrentPageText(){
+  if(currentReaderType==="txt"){
+    return currentTextPages[currentPage]||"";
+  }
+
+  if(currentReaderType==="pdf"&&currentPdf){
+    try{
+      const page=await currentPdf.getPage(currentPdfPage);
+      const content=await page.getTextContent();
+
+      return content.items
+        .map(item=>item.str||"")
+        .join(" ")
+        .replace(/\s+/g," ")
+        .trim();
+
+    }catch(error){
+      console.error("Could not extract PDF text:",error);
+      return "";
+    }
+  }
+
+  if(currentReaderType==="epub"&&currentRendition){
+    try{
+      const contents=currentRendition.getContents();
+      const parts=[];
+
+      for(const content of contents){
+        const doc=content.document;
+        if(doc&&doc.body){
+          parts.push(doc.body.innerText||doc.body.textContent||"");
+        }
+      }
+
+      return parts.join(" ").replace(/\s+/g," ").trim();
+
+    }catch(error){
+      console.error("Could not extract EPUB text:",error);
+      return "";
+    }
+  }
+
+  return readerContent.innerText||"";
+}
+
+function closeSpeech(){
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  speechUtterance=null;
+  document.getElementById("speakButton").textContent="🔊 Read Aloud";
+}
+
+async function startReadAloud(){
+  if(!("speechSynthesis" in window)){
+    alert("Read Aloud is not supported by this browser. Try the latest version of Chrome or Edge.");
+    return;
+  }
+
+  if(speechSynthesis.speaking){
+    closeSpeech();
+    return;
+  }
+
+  const button=document.getElementById("speakButton");
+  button.textContent="⌛ Getting text...";
+
+  const text=await getCurrentPageText();
+
+  if(!text.trim()){
+    button.textContent="🔊 Read Aloud";
+    alert("No selectable text was found on this page. Some scanned PDFs are only pictures. Those need OCR text recognition before they can be read aloud.");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  speechUtterance=new SpeechSynthesisUtterance(text);
+  speechUtterance.rate=.95;
+  speechUtterance.pitch=1;
+
+  const voices=speechSynthesis.getVoices();
+  const preferred=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("en"));
+  if(preferred)speechUtterance.voice=preferred;
+
+  speechUtterance.onend=()=>{
+    button.textContent="🔊 Read Aloud";
+    speechUtterance=null;
+  };
+
+  speechUtterance.onerror=event=>{
+    console.error("Speech error:",event);
+    button.textContent="🔊 Read Aloud";
+    speechUtterance=null;
+
+    if(event.error!=="canceled"){
+      alert("Your browser could not play the reading voice. Check your device's sound and speech settings.");
+    }
+  };
+
+  button.textContent="■ Stop Reading";
+  speechSynthesis.speak(speechUtterance);
+}
+
+document.getElementById("speakButton").addEventListener("click",startReadAloud);
+
+/* FULL SCREEN */
+async function enterReaderFullscreen(){
+  showReader();
+  const target=document.documentElement;
+
+  try{
+    if(document.fullscreenElement){
+      await document.exitFullscreen();
+      return;
+    }
+
+    if(target.requestFullscreen){
+      await target.requestFullscreen({navigationUI:"hide"});
+    }else if(target.webkitRequestFullscreen){
+      target.webkitRequestFullscreen();
+    }else if(target.msRequestFullscreen){
+      target.msRequestFullscreen();
+    }
+
+  }catch(error){
+    console.warn("Native fullscreen unavailable; reader remains full viewport.",error);
+  }
+}
+
+document.getElementById("fullscreenButton").addEventListener("click",enterReaderFullscreen);
+
+function updateFullscreenButton(){
+  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+
+  document.getElementById("fullscreenButton").textContent=
+    active?"⛶ Exit Full Screen":"⛶ Full Screen";
+}
+
+document.addEventListener("fullscreenchange",updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
+
+/* CLOSE READER */
+async function closeReader(){
+  closeSpeech();
+
+  try{
+    if(document.fullscreenElement&&document.exitFullscreen){
+      await document.exitFullscreen();
+    }else if(document.webkitFullscreenElement&&document.webkitExitFullscreen){
+      document.webkitExitFullscreen();
+    }
+  }catch(error){console.warn("Could not exit fullscreen:",error)}
+
+  if(currentRendition){try{currentRendition.destroy()}catch(error){}}
+  if(currentEpub){try{currentEpub.destroy()}catch(error){}}
+
+  currentRendition=null;
+  currentEpub=null;
+  currentPdf=null;
+  currentBook=null;
+
+  reader.classList.remove("open");
+  reader.setAttribute("aria-hidden","true");
+  document.body.classList.remove("reader-active");
+  readerContent.innerHTML="";
+  epubViewer.innerHTML="";
+}
+
+document.getElementById("closeReader").addEventListener("click",closeReader);
+
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&reader.classList.contains("open")&&
+     !document.fullscreenElement&&!document.webkitFullscreenElement){
+    closeReader();
+  }
+});
+
+/* REFRESH PDF SIZE AFTER RESIZE OR PHONE ROTATION */
+let resizeTimer=null;
+
+window.addEventListener("resize",()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    if(reader.classList.contains("open")&&currentReaderType==="pdf"&&currentPdf){
+      renderPDFPage(currentPdfPage);
+    }
+  },250);
+});
+
+/* START */
+async function startLibrary(){
+  try{
+    await openDatabase();
+    await loadSavedBooks();
+    await searchBooks();
+  }catch(error){
+    console.error(error);
+    setStatus("MX Library could not open its local database. Please try another browser.");
+  }
+}
+
+startLibrary();
+</script>
+</body>
+</html>
